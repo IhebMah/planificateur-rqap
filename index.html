@@ -6,6 +6,7 @@
     <meta name="description" content="Planificateur RQAP - Calculez vos congés parentaux et estimez vos prestations">
     <meta name="theme-color" content="#185fa5">
     <title>Planificateur RQAP</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <style>
         * {
             box-sizing: border-box;
@@ -24,14 +25,142 @@
             line-height: 1.6;
             color: #333;
         }
-        .container {
+        .auth-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #185fa5 0%, #134078 100%);
+            padding: 20px;
+        }
+        .auth-box {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            max-width: 400px;
+            width: 100%;
+        }
+        .auth-box h1 {
+            color: #185fa5;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .auth-box p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .auth-form label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            text-align: left;
+        }
+        .auth-form input {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .auth-form input:focus {
+            outline: none;
+            border-color: #185fa5;
+            box-shadow: 0 0 0 3px rgba(24,95,165,0.1);
+        }
+        .auth-form input.error {
+            border-color: #e24b4a;
+            background: #fff5f5;
+        }
+        .auth-btn {
+            padding: 12px;
+            background: linear-gradient(135deg, #185fa5 0%, #134078 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            touch-action: manipulation;
+        }
+        .auth-btn:active {
+            transform: scale(0.98);
+        }
+        .auth-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .error-message {
+            color: #e24b4a;
+            font-size: 12px;
+            margin-top: 10px;
+            display: none;
+        }
+        .error-message.show {
+            display: block;
+        }
+        .success-message {
+            color: #1d9e75;
+            font-size: 12px;
+            margin-top: 10px;
+            display: none;
+        }
+        .success-message.show {
+            display: block;
+        }
+        .tab-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-buttons .tab-btn {
+            flex: 1;
+            padding: 10px;
+            background: #f0f0f0;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #333;
+        }
+        .tab-buttons .tab-btn.active {
+            background: #185fa5;
+            color: white;
+        }
+        .tab-buttons .tab-btn:hover {
+            background: #e0e0e0;
+        }
+        .tab-buttons .tab-btn.active:hover {
+            background: #134078;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .app-container {
+            display: none;
             width: 100%;
             max-width: 1500px;
             margin: 0 auto;
             background: white;
             min-height: 100vh;
-            display: flex;
             flex-direction: column;
+        }
+        .app-container.show {
+            display: flex;
         }
         .header {
             background: linear-gradient(135deg, #185fa5 0%, #134078 100%);
@@ -39,14 +168,40 @@
             padding: 20px;
             text-align: center;
             box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
         .header h1 {
             font-size: 24px;
-            margin-bottom: 4px;
+            margin: 0;
         }
         .header p {
             font-size: 13px;
             opacity: 0.9;
+            margin: 0;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .user-info {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+        .logout-btn {
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: 1px solid white;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .logout-btn:hover {
+            background: rgba(255,255,255,0.3);
         }
         .content {
             flex: 1;
@@ -117,15 +272,6 @@
             color: #e24b4a;
             font-weight: 600;
         }
-        .control-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
-        }
-        .control-row .control-input {
-            font-size: 13px;
-            padding: 8px;
-        }
         .btn-refresh {
             width: 100%;
             padding: 12px;
@@ -170,12 +316,6 @@
         .tab-btn.active {
             color: #185fa5;
             border-bottom-color: #185fa5;
-        }
-        .tab-content {
-            display: none;
-        }
-        .tab-content.active {
-            display: block;
         }
         .summary {
             display: grid;
@@ -437,6 +577,19 @@
             color: #666;
             margin-top: auto;
         }
+        .loading {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: white;
+            opacity: 0.6;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
         @media (min-width: 768px) {
             .layout {
                 grid-template-columns: 320px 1fr;
@@ -472,6 +625,10 @@
             .day {
                 font-size: 9px;
             }
+            .header {
+                justify-content: space-between;
+                padding: 20px 40px;
+            }
         }
         @media (max-width: 320px) {
             .header h1 {
@@ -488,10 +645,46 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <!-- Écran d'authentification -->
+    <div id="authScreen" class="auth-container">
+        <div class="auth-box">
+            <h1>🔐 Planificateur RQAP</h1>
+            <p>Connectez-vous pour accéder à l'outil</p>
+            
+            <form class="auth-form" onsubmit="handleLogin(event)">
+                <div>
+                    <label for="loginEmail">Email :</label>
+                    <input type="email" id="loginEmail" placeholder="votre@email.com" required>
+                </div>
+                <div>
+                    <label for="loginPassword">Mot de passe :</label>
+                    <input type="password" id="loginPassword" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="auth-btn" id="loginBtn">Connexion</button>
+                <div id="loginError" class="error-message"></div>
+            </form>
+
+            <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0; font-size: 11px; color: #999;">
+                <p>🔐 <strong>Accès par invitation uniquement</strong></p>
+                <p>Vous avez reçu une invitation par email ? Connectez-vous avec vos identifiants.</p>
+                <p style="margin-top: 10px; color: #666;">Si vous n'avez pas d'accès, contactez l'administrateur.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application principale -->
+    <div id="appScreen" class="app-container">
         <div class="header">
-            <h1>📅 Planificateur RQAP</h1>
-            <p>Calculez vos congés parentaux et estimez vos prestations</p>
+            <div>
+                <h1>📅 Planificateur RQAP</h1>
+                <p>Calculez vos congés parentaux et estimez vos prestations</p>
+            </div>
+            <div class="header-right">
+                <div class="user-info">
+                    👤 <span id="userEmail"></span>
+                </div>
+                <button class="logout-btn" onclick="handleLogout()">Déconnexion</button>
+            </div>
         </div>
 
         <div class="content">
@@ -585,6 +778,99 @@
     </div>
 
     <script>
+        // ============ SUPABASE CONFIGURATION ============
+        // À REMPLIR AVEC VOS CLÉS SUPABASE
+		const SUPABASE_URL = "https://emozpoxnxfthostnzuny.supabase.co"; // Remplacez par votre SUPABASE_URL
+        const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVtb3pwb3hueGZ0aG9zdG56dW55Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg5NjU4NjYsImV4cCI6MjA5NDU0MTg2Nn0.qYjG-o9wLUUW_TSijehnQSNho4DsgGekfBCiMh1jzy0"; // Remplacez par votre SUPABASE_ANON_KEY
+
+
+        let sbClient = null;
+
+        // Initialiser Supabase
+        if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+            sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        } else {
+            console.error('❌ ERREUR: Vous devez configurer SUPABASE_URL et SUPABASE_ANON_KEY');
+            sbClient = null;
+        }
+
+        // ============ GESTION DE L'AUTHENTIFICATION ============
+        
+        async function handleLogin(event) {
+            event.preventDefault();
+            
+            if (!sbClient) {
+                document.getElementById('loginError').textContent = '❌ ERREUR: Supabase n\'est pas configuré. Vérifiez vos clés.';
+                document.getElementById('loginError').classList.add('show');
+                return;
+            }
+
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('loginBtn');
+            const errorMsg = document.getElementById('loginError');
+
+            btn.disabled = true;
+            btn.innerHTML = 'Connexion...';
+            errorMsg.classList.remove('show');
+
+            try {
+                const { data, error } = await sbClient.auth.signInWithPassword({
+                    email: email,
+                    password: password,
+                });
+
+                if (error) throw error;
+
+                showApp(email);
+                document.getElementById('loginEmail').value = '';
+                document.getElementById('loginPassword').value = '';
+            } catch (error) {
+                errorMsg.textContent = '❌ ' + (error.message || 'Erreur de connexion');
+                errorMsg.classList.add('show');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = 'Connexion';
+            }
+        }
+
+        async function handleLogout() {
+            await sbClient.auth.signOut();
+            showAuth();
+        }
+
+        function showAuth() {
+            document.getElementById('authScreen').style.display = 'flex';
+            document.getElementById('appScreen').classList.remove('show');
+            document.getElementById('loginEmail').focus();
+        }
+
+        function showApp(email) {
+            document.getElementById('authScreen').style.display = 'none';
+            document.getElementById('appScreen').classList.add('show');
+            document.getElementById('userEmail').textContent = email;
+            updateCalendars();
+        }
+
+        async function checkAuth() {
+            const { data: { user } } = await sbClient.auth.getUser();
+            
+            if (user) {
+                showApp(user.email);
+            } else {
+                showAuth();
+            }
+
+            sbClient.auth.onAuthStateChange((event, session) => {
+                if (session) {
+                    showApp(session.user.email);
+                } else {
+                    showAuth();
+                }
+            });
+        }
+
+        // ============ APPLICATION PRINCIPALE ============
         const regimes = {
             base: {
                 maternity: 18,
@@ -616,7 +902,7 @@
         function switchTab(event, tabName) {
             event.preventDefault();
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tabs .tab-btn').forEach(el => el.classList.remove('active'));
             document.getElementById(tabName).classList.add('active');
             event.target.classList.add('active');
             
@@ -945,7 +1231,7 @@
         }
 
         // Initialiser au chargement
-        window.addEventListener('load', updateCalendars);
+        window.addEventListener('load', checkAuth);
     </script>
 </body>
 </html>
