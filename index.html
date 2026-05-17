@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Planificateur RQAP - Calculez vos congés parentaux et estimez vos prestations">
+    <meta name="theme-color" content="#185fa5">
+    <title>Planificateur RQAP</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            height: 100%;
+            width: 100%;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: #f5f5f5;
+            padding: 0;
+            line-height: 1.6;
+            color: #333;
+        }
+        .container {
+            width: 100%;
+            max-width: 1500px;
+            margin: 0 auto;
+            background: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .header {
+            background: linear-gradient(135deg, #185fa5 0%, #134078 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 4px;
+        }
+        .header p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+        .content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0;
+            padding: 0;
+            overflow-y: auto;
+        }
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0;
+            padding: 20px;
+        }
+        .controls {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .controls h2 {
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #666;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 8px;
+        }
+        .control-group {
+            margin-bottom: 14px;
+        }
+        .control-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 6px;
+            display: block;
+        }
+        .control-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .control-input:focus {
+            outline: none;
+            border-color: #185fa5;
+            box-shadow: 0 0 0 3px rgba(24,95,165,0.1);
+        }
+        .control-input.error {
+            border-color: #e24b4a;
+            background: #fff5f5;
+        }
+        .control-helper {
+            font-size: 11px;
+            color: #999;
+            margin-top: 4px;
+        }
+        .control-helper.error {
+            color: #e24b4a;
+            font-weight: 600;
+        }
+        .control-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .control-row .control-input {
+            font-size: 13px;
+            padding: 8px;
+        }
+        .btn-refresh {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #185fa5 0%, #134078 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            margin-top: 16px;
+            transition: all 0.2s;
+            touch-action: manipulation;
+        }
+        .btn-refresh:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .tabs {
+            display: flex;
+            gap: 0;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e0e0e0;
+            background: white;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            font-weight: 600;
+            font-size: 13px;
+            cursor: pointer;
+            color: #666;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .tab-btn.active {
+            color: #185fa5;
+            border-bottom-color: #185fa5;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .summary-item {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-left: 4px solid #185fa5;
+            border-radius: 6px;
+            padding: 12px;
+            font-size: 12px;
+        }
+        .summary-item h3 {
+            font-size: 13px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+        .summary-line {
+            margin-bottom: 5px;
+            color: #666;
+        }
+        .summary-line strong {
+            color: #1a1a1a;
+        }
+        .summary-return {
+            font-weight: 600;
+            color: #e24b4a;
+            margin-top: 8px;
+        }
+        .calendars {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .calendar-container {
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        .calendar-header {
+            background: #f9f9f9;
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: 600;
+            font-size: 12px;
+            color: #1a1a1a;
+        }
+        .calendar-subtitle {
+            font-size: 10px;
+            color: #666;
+            font-weight: normal;
+            margin-top: 2px;
+        }
+        .mini-calendar {
+            padding: 6px;
+        }
+        .month-name {
+            background: #f0f0f0;
+            padding: 4px 6px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 10px;
+            color: #666;
+            border-radius: 2px;
+            margin-bottom: 4px;
+        }
+        .week {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 1px;
+            margin-bottom: 3px;
+        }
+        .day {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: 600;
+            border-radius: 2px;
+            background: white;
+            border: 0.5px solid #ddd;
+            min-height: 24px;
+        }
+        .day.empty {
+            background: transparent;
+            border: none;
+            color: #ccc;
+            font-size: 7px;
+        }
+        .day.mat {
+            background: #afa9ec;
+            color: white;
+            border: none;
+        }
+        .day.pat {
+            background: #5dcaa5;
+            color: white;
+            border: none;
+        }
+        .day.par-f {
+            background: #7f77dd;
+            color: white;
+            border: none;
+        }
+        .day.par-t {
+            background: #1d9e75;
+            color: white;
+            border: none;
+        }
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            padding: 12px;
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 11px;
+            margin-bottom: 16px;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+        .estimator-section {
+            margin-bottom: 20px;
+        }
+        .estimator-title {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #1a1a1a;
+        }
+        .estimator-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .estimator-card {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+        }
+        .estimator-card h3 {
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #1a1a1a;
+        }
+        .estimator-input-group {
+            margin-bottom: 10px;
+        }
+        .estimator-input-group label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #666;
+            display: block;
+            margin-bottom: 4px;
+        }
+        .estimator-input-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 13px;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .estimation-result {
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 10px;
+            margin-top: 10px;
+        }
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 0.5px solid #e0e0e0;
+            font-size: 11px;
+        }
+        .result-row:last-child {
+            border-bottom: none;
+        }
+        .result-label {
+            color: #666;
+        }
+        .result-value {
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+        .result-value.total {
+            color: #185fa5;
+            font-size: 13px;
+        }
+        .info-box {
+            background: #e8f4f8;
+            border-left: 3px solid #0099cc;
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #333;
+            margin-top: 12px;
+            line-height: 1.5;
+        }
+        .info-box a {
+            color: #0099cc;
+            text-decoration: underline;
+        }
+        .summary-stats {
+            background: #f9f9f9;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 12px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+        .stat {
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 16px;
+            font-weight: 600;
+            color: #185fa5;
+            margin-bottom: 3px;
+        }
+        .stat-label {
+            font-size: 10px;
+            color: #666;
+            line-height: 1.4;
+        }
+        .footer {
+            background: #f9f9f9;
+            border-top: 1px solid #e0e0e0;
+            padding: 16px;
+            text-align: center;
+            font-size: 11px;
+            color: #666;
+            margin-top: auto;
+        }
+        @media (min-width: 768px) {
+            .layout {
+                grid-template-columns: 320px 1fr;
+                gap: 24px;
+                padding: 24px;
+            }
+            .controls {
+                height: fit-content;
+                position: sticky;
+                top: 20px;
+                max-height: calc(100vh - 40px);
+                overflow-y: auto;
+            }
+            .summary {
+                grid-template-columns: 1fr 1fr;
+            }
+            .summary-item {
+                border-left-width: 3px;
+            }
+            .calendars {
+                grid-template-columns: 1fr 1fr;
+            }
+            .legend {
+                grid-template-columns: repeat(4, 1fr);
+            }
+            .estimator-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .tabs {
+                background: transparent;
+                position: static;
+            }
+            .day {
+                font-size: 9px;
+            }
+        }
+        @media (max-width: 320px) {
+            .header h1 {
+                font-size: 18px;
+            }
+            .control-input {
+                font-size: 16px;
+            }
+            .day {
+                min-height: 20px;
+                font-size: 7px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📅 Planificateur RQAP</h1>
+            <p>Calculez vos congés parentaux et estimez vos prestations</p>
+        </div>
+
+        <div class="content">
+            <div class="layout">
+                <!-- Panneau de contrôle -->
+                <div class="controls">
+                    <h2>⚙️ Paramètres</h2>
+
+                    <div class="control-group">
+                        <label class="control-label">Régime</label>
+                        <select id="regime" class="control-input" onchange="refreshAll()">
+                            <option value="base">Régime de base</option>
+                            <option value="particulier" selected>Régime particulier</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Date prévue d'accouchement</label>
+                        <input type="date" id="dpa" class="control-input" value="2026-10-21">
+                    </div>
+
+                    <h2 style="margin-top: 16px;">👩 Ta femme</h2>
+
+                    <div class="control-group">
+                        <label class="control-label">Semaines avant DPA</label>
+                        <input type="number" id="matPre" class="control-input" min="0" max="16" value="13">
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Semaines parentales</label>
+                        <input type="number" id="matPar" class="control-input" min="0" max="28" value="28" onchange="validateParentalWeeks()">
+                        <div class="control-helper" id="matParHelper"></div>
+                    </div>
+
+                    <h2 style="margin-top: 16px;">👨 Toi</h2>
+
+                    <div class="control-group">
+                        <label class="control-label">Semaines après naissance</label>
+                        <input type="number" id="patDelay" class="control-input" min="0" max="12" value="0">
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Semaines parentales</label>
+                        <input type="number" id="patPar" class="control-input" min="0" max="28" value="0" onchange="validateParentalWeeks()">
+                        <div class="control-helper" id="patParHelper"></div>
+                    </div>
+
+                    <h2 style="margin-top: 16px;">💰 Revenus (optionnel)</h2>
+
+                    <div class="control-group">
+                        <label class="control-label">Revenu annuel ta femme ($)</label>
+                        <input type="number" id="femmeIncome" class="control-input" value="30000" min="0">
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Revenu annuel toi ($)</label>
+                        <input type="number" id="moiIncome" class="control-input" value="110000" min="0">
+                    </div>
+
+                    <button class="btn-refresh" onclick="refreshAll()">↻ Rafraîchir</button>
+                </div>
+
+                <!-- Contenu principal -->
+                <div>
+                    <div class="tabs">
+                        <button class="tab-btn active" onclick="switchTab(event, 'calendars')">📅 Calendrier</button>
+                        <button class="tab-btn" onclick="switchTab(event, 'estimations')">💰 Estimations</button>
+                    </div>
+
+                    <div id="calendars" class="tab-content active">
+                        <div class="summary" id="summary"></div>
+                        <div class="calendars" id="calendars-grid"></div>
+                        <div class="legend">
+                            <div class="legend-item"><div class="legend-color" style="background: #afa9ec;"></div> Maternité</div>
+                            <div class="legend-item"><div class="legend-color" style="background: #5dcaa5;"></div> Paternité</div>
+                            <div class="legend-item"><div class="legend-color" style="background: #7f77dd;"></div> Parentales femme</div>
+                            <div class="legend-item"><div class="legend-color" style="background: #1d9e75;"></div> Parentales toi</div>
+                        </div>
+                    </div>
+
+                    <div id="estimations" class="tab-content">
+                        <div id="estimationsContent"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Outil informatif basé sur les données quebec.ca. Pour les montants officiels, consultez <a href="https://www.rqapenligne.gouv.qc.ca/" target="_blank" style="color: #185fa5;">le portail RQAP</a>.</p>
+        </div>
+    </div>
+
+    <script>
+        const regimes = {
+            base: {
+                maternity: 18,
+                paternity: 5,
+                shareable: 32,
+                shareableBonus: 4,
+                shareableBonusMinWeeks: 8,
+                maternityRate: 0.70,
+                paternityRate: 0.70,
+                shareableRate1: 0.70,
+                shareableRate2: 0.55,
+                shareableRate1Weeks: 7
+            },
+            particulier: {
+                maternity: 15,
+                paternity: 3,
+                shareable: 25,
+                shareableBonus: 3,
+                shareableBonusMinWeeks: 6,
+                maternityRate: 0.75,
+                paternityRate: 0.75,
+                shareableRate: 0.75
+            }
+        };
+
+        const PLAFOND_ASSURABLE_2026 = 103000;
+        const WEEKS_PER_YEAR = 52;
+
+        function switchTab(event, tabName) {
+            event.preventDefault();
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+            
+            if (tabName === 'estimations') {
+                updateEstimations();
+            }
+        }
+
+        function validateParentalWeeks() {
+            const regime = document.getElementById('regime').value;
+            const regimeData = regimes[regime];
+            const matPar = parseInt(document.getElementById('matPar').value) || 0;
+            const patPar = parseInt(document.getElementById('patPar').value) || 0;
+            const totalParental = matPar + patPar;
+            const maxParental = regimeData.shareable + regimeData.shareableBonus;
+
+            let matParError = totalParental > maxParental;
+            let patParError = totalParental > maxParental;
+
+            document.getElementById('matPar').classList.toggle('error', matParError);
+            document.getElementById('patPar').classList.toggle('error', patParError);
+
+            const matParHelper = document.getElementById('matParHelper');
+            const patParHelper = document.getElementById('patParHelper');
+
+            if (matParError) {
+                matParHelper.textContent = `⚠️ Total dépasse ${maxParental} sem.`;
+                matParHelper.classList.add('error');
+                patParHelper.textContent = `⚠️ Total dépasse ${maxParental} sem.`;
+                patParHelper.classList.add('error');
+            } else {
+                const remaining = maxParental - totalParental;
+                matParHelper.textContent = `Restant: ${remaining} sem.`;
+                matParHelper.classList.remove('error');
+                patParHelper.textContent = `Restant: ${remaining} sem.`;
+                patParHelper.classList.remove('error');
+            }
+        }
+
+        function addDays(date, days) {
+            const result = new Date(date);
+            result.setDate(result.getDate() + days);
+            return result;
+        }
+
+        function getDayOfWeek(date) {
+            return date.getDay();
+        }
+
+        function formatDateFull(date) {
+            return date.toLocaleDateString('fr-CA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        }
+
+        function formatMonth(date) {
+            return date.toLocaleDateString('fr-CA', { month: 'long', year: 'numeric' });
+        }
+
+        function calculateWeeklyIncome(annualIncome) {
+            const capped = Math.min(annualIncome, PLAFOND_ASSURABLE_2026);
+            return capped / WEEKS_PER_YEAR;
+        }
+
+        function updateEstimations() {
+            const regime = document.getElementById('regime').value;
+            const regimeData = regimes[regime];
+            const matPar = parseInt(document.getElementById('matPar').value) || 0;
+            const patPar = parseInt(document.getElementById('patPar').value) || 0;
+            const femmeIncome = parseFloat(document.getElementById('femmeIncome').value) || 0;
+            const moiIncome = parseFloat(document.getElementById('moiIncome').value) || 0;
+
+            const femmeWeekly = calculateWeeklyIncome(femmeIncome);
+            const moiWeekly = calculateWeeklyIncome(moiIncome);
+
+            const femmeMatGross = femmeWeekly * regimeData.maternityRate * regimeData.maternity;
+            const moiPatGross = moiWeekly * regimeData.paternityRate * regimeData.paternity;
+            
+            let femmeParGross = 0;
+            let moiParGross = 0;
+
+            if (regime === 'particulier') {
+                femmeParGross = femmeWeekly * regimeData.shareableRate * matPar;
+                moiParGross = moiWeekly * regimeData.shareableRate * patPar;
+            } else {
+                const femmeParRate1 = Math.min(matPar, regimeData.shareableRate1Weeks);
+                const femmeParRate2 = Math.max(0, matPar - regimeData.shareableRate1Weeks);
+                femmeParGross = (femmeWeekly * regimeData.shareableRate1 * femmeParRate1) + (femmeWeekly * regimeData.shareableRate2 * femmeParRate2);
+
+                const moiParRate1 = Math.min(patPar, regimeData.shareableRate1Weeks);
+                const moiParRate2 = Math.max(0, patPar - regimeData.shareableRate1Weeks);
+                moiParGross = (moiWeekly * regimeData.shareableRate1 * moiParRate1) + (moiWeekly * regimeData.shareableRate2 * moiParRate2);
+            }
+
+            const femmeTotal = femmeMatGross + femmeParGross;
+            const moiTotal = moiPatGross + moiParGross;
+            const grandTotal = femmeTotal + moiTotal;
+
+            const estimatedTaxRate = 0.22;
+            const femmeNet = femmeTotal * (1 - estimatedTaxRate);
+            const moiNet = moiTotal * (1 - estimatedTaxRate);
+            const grandTotalNet = grandTotal * (1 - estimatedTaxRate);
+
+            let html = `
+                <div class="estimator-section">
+                    <div class="estimator-title">💰 Estimation des prestations brutes</div>
+                    <div class="estimator-grid">
+                        <div class="estimator-card">
+                            <h3>👩 Ta femme</h3>
+                            <div class="estimator-input-group">
+                                <label>Revenu hebdo moyen</label>
+                                <input type="text" readonly value="$${femmeWeekly.toFixed(2)}/sem.">
+                            </div>
+                            <div class="estimation-result">
+                                <div class="result-row">
+                                    <span class="result-label">Maternité (15 sem × 75%)</span>
+                                    <span class="result-value">$${femmeMatGross.toFixed(0)}</span>
+                                </div>
+                                <div class="result-row">
+                                    <span class="result-label">Parentales (${matPar} sem)</span>
+                                    <span class="result-value">$${femmeParGross.toFixed(0)}</span>
+                                </div>
+                                <div class="result-row" style="border-bottom: 1px solid #e0e0e0; margin-top: 6px; padding-top: 6px;">
+                                    <span class="result-label"><strong>Total brut</strong></span>
+                                    <span class="result-value total">$${femmeTotal.toFixed(0)}</span>
+                                </div>
+                                <div class="result-row">
+                                    <span class="result-label"><small>Estimé net (~22%)</small></span>
+                                    <span class="result-value">$${femmeNet.toFixed(0)}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="estimator-card">
+                            <h3>👨 Toi</h3>
+                            <div class="estimator-input-group">
+                                <label>Revenu hebdo moyen</label>
+                                <input type="text" readonly value="$${moiWeekly.toFixed(2)}/sem.">
+                            </div>
+                            <div class="estimation-result">
+                                <div class="result-row">
+                                    <span class="result-label">Paternité (3 sem × 75%)</span>
+                                    <span class="result-value">$${moiPatGross.toFixed(0)}</span>
+                                </div>
+                                <div class="result-row">
+                                    <span class="result-label">Parentales (${patPar} sem)</span>
+                                    <span class="result-value">$${moiParGross.toFixed(0)}</span>
+                                </div>
+                                <div class="result-row" style="border-bottom: 1px solid #e0e0e0; margin-top: 6px; padding-top: 6px;">
+                                    <span class="result-label"><strong>Total brut</strong></span>
+                                    <span class="result-value total">$${moiTotal.toFixed(0)}</span>
+                                </div>
+                                <div class="result-row">
+                                    <span class="result-label"><small>Estimé net (~22%)</small></span>
+                                    <span class="result-value">$${moiNet.toFixed(0)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="summary-stats">
+                        <div style="font-weight: 600; color: #1a1a1a; margin-bottom: 10px;">📊 Résumé total</div>
+                        <div class="stats-grid">
+                            <div class="stat">
+                                <div class="stat-value">$${grandTotal.toFixed(0)}</div>
+                                <div class="stat-label">Brut combiné</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value">$${grandTotalNet.toFixed(0)}</div>
+                                <div class="stat-label">Net estimé</div>
+                            </div>
+                            <div class="stat">
+                                <div class="stat-value">${(regimeData.maternity + regimeData.paternity + matPar + patPar)}</div>
+                                <div class="stat-label">Semaines totales</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-box">
+                        <strong>ℹ️ Important :</strong> Ces montants sont des estimations brutes. Les retenues réelles dépendent de votre situation fiscale. Pour une estimation précise, consultez le <a href="https://www.rqapenligne.gouv.qc.ca/" target="_blank">simulateur officiel du RQAP</a>.
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('estimationsContent').innerHTML = html;
+        }
+
+        function refreshAll() {
+            updateCalendars();
+            if (document.getElementById('estimations').classList.contains('active')) {
+                updateEstimations();
+            }
+        }
+
+        function updateCalendars() {
+            validateParentalWeeks();
+
+            const dpaStr = document.getElementById('dpa').value;
+            const matPre = parseInt(document.getElementById('matPre').value) || 0;
+            const matPar = parseInt(document.getElementById('matPar').value) || 0;
+            const patDelay = parseInt(document.getElementById('patDelay').value) || 0;
+            const patPar = parseInt(document.getElementById('patPar').value) || 0;
+
+            if (!dpaStr) {
+                alert('Veuillez entrer une date d\'accouchement');
+                return;
+            }
+
+            const dpa = new Date(dpaStr + 'T00:00:00');
+            const dpaDay = getDayOfWeek(dpa);
+            const dpaWeekStart = addDays(dpa, -dpaDay);
+
+            const matStart = addDays(dpaWeekStart, -matPre * 7);
+            const matEnd = addDays(dpaWeekStart, -1);
+            const patStart = addDays(dpaWeekStart, patDelay * 7);
+            const patEnd = addDays(patStart, 3 * 7 - 1);
+            const femmeEnd = addDays(matStart, (15 + matPar) * 7 - 1);
+            const femmeReturnStart = addDays(femmeEnd, 1);
+            const moiEnd = addDays(patStart, (3 + patPar) * 7 - 1);
+            const moiReturnStart = addDays(moiEnd, 1);
+
+            const summaryElement = document.getElementById('summary');
+            if (summaryElement) {
+                const summaryHTML = `
+                    <div class="summary-item">
+                        <h3>👩 Ta femme</h3>
+                        <div class="summary-line">Début: <strong>${formatDateFull(matStart)}</strong></div>
+                        <div class="summary-line">Maternité: 15 sem | Parentales: ${matPar} sem</div>
+                        <div class="summary-return">Retour: ${formatDateFull(femmeReturnStart)}</div>
+                    </div>
+                    <div class="summary-item">
+                        <h3>👨 Toi</h3>
+                        <div class="summary-line">Début: <strong>${formatDateFull(patStart)}</strong></div>
+                        <div class="summary-line">Paternité: 3 sem | Parentales: ${patPar} sem</div>
+                        <div class="summary-return">Retour: ${formatDateFull(moiReturnStart)}</div>
+                    </div>
+                `;
+                summaryElement.innerHTML = summaryHTML;
+            }
+
+            const parFStart = addDays(matEnd, 1);
+            const parFEnd = femmeEnd;
+            const parTStart = addDays(patEnd, 1);
+            const parTEnd = moiEnd;
+
+            const calendarsElement = document.getElementById('calendars-grid');
+            if (calendarsElement) {
+                const calendarsHTML = `
+                    <div class="calendar-container">
+                        <div class="calendar-header">
+                            👩 Ta femme
+                            <div class="calendar-subtitle">Maternité (15 sem) + Parentales (${matPar} sem)</div>
+                        </div>
+                        ${buildMiniCalendar(matStart, femmeEnd, { matStart, matEnd, parFStart, parFEnd })}
+                    </div>
+                    <div class="calendar-container">
+                        <div class="calendar-header">
+                            👨 Toi
+                            <div class="calendar-subtitle">Paternité (3 sem) + Parentales (${patPar} sem)</div>
+                        </div>
+                        ${buildMiniCalendar(patStart, moiEnd, { patStart, patEnd, parTStart, parTEnd })}
+                    </div>
+                `;
+                calendarsElement.innerHTML = calendarsHTML;
+            }
+        }
+
+        function buildMiniCalendar(startDate, endDate, dateRanges) {
+            let html = '<div class="mini-calendar">';
+            let currentDate = new Date(startDate);
+            let lastMonth = -1;
+
+            while (currentDate <= endDate) {
+                const month = currentDate.getMonth();
+                const year = currentDate.getFullYear();
+
+                if (month !== lastMonth) {
+                    html += `<div class="month-name">${formatMonth(currentDate)}</div>`;
+                    lastMonth = month;
+
+                    const firstDay = new Date(year, month, 1);
+                    const lastDay = new Date(year, month + 1, 0);
+                    const firstDayOfWeek = getDayOfWeek(firstDay);
+
+                    let weekHtml = '<div class="week">';
+                    for (let i = 0; i < firstDayOfWeek; i++) {
+                        weekHtml += '<div class="day empty">–</div>';
+                    }
+
+                    for (let day = 1; day <= lastDay.getDate(); day++) {
+                        const cellDate = new Date(year, month, day);
+                        let cellClass = 'day';
+                        
+                        if (cellDate < startDate || cellDate > endDate) {
+                            cellClass = 'day empty';
+                        } else if (cellDate >= dateRanges.matStart && cellDate <= dateRanges.matEnd) {
+                            cellClass = 'day mat';
+                        } else if (cellDate >= dateRanges.parFStart && cellDate <= dateRanges.parFEnd) {
+                            cellClass = 'day par-f';
+                        } else if (cellDate >= dateRanges.patStart && cellDate <= dateRanges.patEnd) {
+                            cellClass = 'day pat';
+                        } else if (cellDate >= dateRanges.parTStart && cellDate <= dateRanges.parTEnd) {
+                            cellClass = 'day par-t';
+                        }
+
+                        weekHtml += `<div class="${cellClass}">${day}</div>`;
+
+                        if (getDayOfWeek(cellDate) === 6) {
+                            weekHtml += '</div><div class="week">';
+                        }
+                    }
+
+                    const lastDayOfWeek = getDayOfWeek(lastDay);
+                    for (let i = lastDayOfWeek; i < 6; i++) {
+                        weekHtml += '<div class="day empty">–</div>';
+                    }
+                    weekHtml += '</div>';
+
+                    html += weekHtml;
+                    currentDate = new Date(year, month + 1, 1);
+                } else {
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+            }
+
+            html += '</div>';
+            return html;
+        }
+
+        // Initialiser au chargement
+        window.addEventListener('load', updateCalendars);
+    </script>
+</body>
+</html>
